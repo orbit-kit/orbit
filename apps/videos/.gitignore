@@ -1,0 +1,10 @@
+node_modules
+out
+.DS_Store
+public/footage
+public/music
+.capture
+public/fonts
+public/brand
+public/shots
+scripts/capture/sites/*/img

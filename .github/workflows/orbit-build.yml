@@ -1,0 +1,86 @@
+name: Orbit Linux Build (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Runner label (blacksmith-8vcpu-ubuntu-2404 or ubuntu-24.04)
+        type: choice
+        options:
+          - blacksmith-8vcpu-ubuntu-2404
+          - ubuntu-24.04
+        default: blacksmith-8vcpu-ubuntu-2404
+      profile:
+        description: Cargo profile
+        type: choice
+        options:
+          - ci-package
+          - release
+        default: ci-package
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux-x64:
+    name: Build Orbit Linux app-lib (x64)
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Mount Blacksmith sticky disk
+        if: startsWith(inputs.runner, 'blacksmith-')
+        uses: useblacksmith/stickydisk@61dac6a8aa5927f7d3343d9dbdc8153787d08a1c
+        with:
+          key: orbit-linux-build-v1-x64
+          path: /home/runner/.orbit-sticky
+          commit: "true"
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libxcb1-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libfontconfig-dev libfreetype-dev libasound2t64 libasound2-dev \
+            libssl-dev pkg-config lld mold zstd
+
+      - name: Install pinned Rust toolchain
+        run: |
+          if [ -d /home/runner/.orbit-sticky ]; then
+            mkdir -p /home/runner/.orbit-sticky/{target,cargo-registry,cargo-git,rustup}
+            mkdir -p "$HOME/.cargo"
+            rm -rf "$HOME/.cargo/registry" "$HOME/.cargo/git"
+            ln -sfn /home/runner/.orbit-sticky/cargo-registry "$HOME/.cargo/registry"
+            ln -sfn /home/runner/.orbit-sticky/cargo-git "$HOME/.cargo/git"
+          fi
+          scripts/ci/rustup.sh toolchain install --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Build libardia_app_host.so
+        env:
+          FAST_CI: "1"
+        run: |
+          target_dir="${RUNNER_TEMP}/target"
+          if [ -d /home/runner/.orbit-sticky/target ]; then
+            target_dir="/home/runner/.orbit-sticky/target"
+          fi
+          app_lib=$(scripts/linux/build-gpui.sh app-lib --cpu x64 --profile "${{ inputs.profile }}" --native --target-dir "$target_dir")
+          echo "Built: $app_lib"
+          mkdir -p dist-orbit
+          cp "$app_lib" dist-orbit/
+          if [ -f "${app_lib}.debug" ]; then
+            cp "${app_lib}.debug" dist-orbit/
+          fi
+
+      - name: Upload app-lib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbit-linux-x64-app-lib
+          path: dist-orbit/
+          retention-days: 7

@@ -212,6 +212,13 @@ impl WindowChrome {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentSidebar {
+    pub seq: u64,
+    pub auto_hide: bool,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BrowserWindow {
@@ -234,6 +241,8 @@ pub struct BrowserWindow {
         deserialize_with = "json::lenient_option"
     )]
     pub auto_hide_tabs: Option<bool>,
+    #[serde(skip)]
+    pub agent_sidebar: Option<AgentSidebar>,
     #[serde(default, deserialize_with = "frame")]
     pub frame: Option<Frame>,
     #[serde(
@@ -330,6 +339,7 @@ impl BrowserWindow {
             active_tab_ids: IndexMap::new(),
             tab_layout: None,
             auto_hide_tabs: None,
+            agent_sidebar: None,
             frame: None,
             restored_frame: None,
             maximized: false,
@@ -358,6 +368,7 @@ impl BrowserWindow {
             active_tab_ids,
             tab_layout,
             auto_hide_tabs,
+            agent_sidebar,
             frame,
             restored_frame,
             maximized,
@@ -378,6 +389,7 @@ impl BrowserWindow {
             && *active_tab_ids == other.active_tab_ids
             && *tab_layout == other.tab_layout
             && *auto_hide_tabs == other.auto_hide_tabs
+            && *agent_sidebar == other.agent_sidebar
             && *frame == other.frame
             && *restored_frame == other.restored_frame
             && *maximized == other.maximized

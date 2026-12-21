@@ -188,7 +188,7 @@ fn saved_frames_land_inside_a_connected_visible_area() {
 #[kani::stub(std::hash::RandomState::new, crate::proofs::hash_seed)]
 fn window_equality_ignores_only_the_command_bar() {
     use crate::ids::{ProfileId, TabId, WindowId};
-    use crate::windows::{BrowserWindow, CommandBarPlacementState, WindowKind};
+    use crate::windows::{AgentSidebar, BrowserWindow, CommandBarPlacementState, WindowKind};
     let symbolic = || {
         let kind = if kani::any() {
             WindowKind::Main
@@ -203,6 +203,14 @@ fn window_equality_ignores_only_the_command_bar() {
             active_tab_ids: Default::default(),
             tab_layout: None,
             auto_hide_tabs: kani::any(),
+            agent_sidebar: if kani::any() {
+                Some(AgentSidebar {
+                    seq: kani::any(),
+                    auto_hide: kani::any(),
+                })
+            } else {
+                None
+            },
             frame: None,
             restored_frame: None,
             maximized: kani::any(),

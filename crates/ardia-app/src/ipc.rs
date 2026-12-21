@@ -229,11 +229,7 @@ impl AppCoordinator {
                 let tab = outcome
                     .tab
                     .ok_or_else(|| ControlError::new("failed", "no tab opened"))?;
-                if self.store().snapshot().auto_hides_tabs(window.as_str()) {
-                    let _ = self.dispatch_action(Action::ToggleSidebar {
-                        window: window.clone(),
-                    });
-                }
+                crate::agent_sidebar::reveal(self, &window);
                 Ok(json!({ "tab": tab.as_str(), "window": window.as_str() }))
             }
             "list_tabs" => Ok(self.control_tabs()),
@@ -309,10 +305,8 @@ impl AppCoordinator {
                     .map(|t| t.window_id.clone());
                 self.dispatch_action(Action::ActivateTab { tab: tab.clone() })
                     .map_err(|e| ControlError::new("failed", e.to_string()))?;
-                if let Some(window) = window
-                    && self.store().snapshot().auto_hides_tabs(window.as_str())
-                {
-                    let _ = self.dispatch_action(Action::ToggleSidebar { window });
+                if let Some(window) = window {
+                    crate::agent_sidebar::reveal(self, &window);
                 }
                 Ok(json!({ "tab": tab.as_str() }))
             }

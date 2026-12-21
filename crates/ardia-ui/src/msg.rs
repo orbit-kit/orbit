@@ -253,6 +253,7 @@ pub enum Msg {
     Live(ardia_state::live::LiveCommand),
     Calendar(crate::live::CalendarCommand),
     Report(crate::report::state::ReportCommand),
+    AgentAnswer(String),
     Noop,
 }
 
@@ -465,6 +466,10 @@ impl Msg {
             }
             Msg::Live(command) => host.live_command(command),
             Msg::Calendar(command) => host.calendar_command(command),
+            Msg::AgentAnswer(answer) => match window {
+                Some(window) => host.answer_agent(window, &answer),
+                None => return Some(Msg::AgentAnswer(answer)),
+            },
             Msg::Report(command) => host.report_command(command),
             Msg::Copy(text) => cx.write_to_clipboard(gpui::ClipboardItem::new_string(text)),
             Msg::ClearSiteData(tab) => host.send(HostCommand::ClearSiteData(tab)),

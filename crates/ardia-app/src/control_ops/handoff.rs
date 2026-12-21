@@ -130,11 +130,7 @@ fn hand_over(c: &AppCoordinator, connection: u64, params: Value, done: Done) {
         return done(Err(refused("No time is left to wait for the person.")));
     }
     c.dispatch_quietly(Action::ActivateTab { tab: tab.clone() });
-    if now(c).auto_hides_tabs(window.as_str()) {
-        c.dispatch_quietly(Action::ToggleSidebar {
-            window: window.clone(),
-        });
-    }
+    crate::agent_sidebar::reveal(c, &window);
     let state = now(c);
     let in_window = |id: &ardia_state::TabId| {
         state

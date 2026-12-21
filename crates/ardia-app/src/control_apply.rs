@@ -338,10 +338,8 @@ impl<'a> Runner<'a> {
 
     fn show_sidebar_for(&self, tab: &TabId) {
         let state = self.s();
-        if let Some(window) = state.tab(tab.as_str()).map(|t| t.window_id.clone())
-            && state.auto_hides_tabs(window.as_str())
-        {
-            self.act(Action::ToggleSidebar { window });
+        if let Some(window) = state.tab(tab.as_str()).map(|t| t.window_id.clone()) {
+            crate::agent_sidebar::reveal(self.c, &window);
         }
     }
 

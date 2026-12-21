@@ -23,7 +23,7 @@ pub type PipTabs = smallvec::SmallVec<[TabId; 1]>;
 pub const SETTINGS_WINDOW_ID: &str = "settings";
 
 use crate::host_data::{
-    CastPanel, ExtensionList, ExtensionPopupView, HostSignal, ImportProgress, SyncStatus,
+    AgentPanel, CastPanel, ExtensionList, ExtensionPopupView, HostSignal, ImportProgress, SyncStatus,
 };
 
 #[derive(Clone, Debug)]
@@ -343,6 +343,12 @@ pub trait UiHost: Send + Sync + 'static {
     fn host_signal(&self) -> Option<&HostSignal> {
         None
     }
+
+    fn agent_panel(&self, _window: &WindowId) -> AgentPanel {
+        AgentPanel::default()
+    }
+
+    fn answer_agent(&self, _window: &WindowId, _answer: &str) {}
 
     fn extensions(&self, _window_id: &WindowId) -> ExtensionList {
         ExtensionList::default()

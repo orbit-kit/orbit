@@ -106,6 +106,7 @@ impl Destination {
 pub const REMOVED_PIN_TITLE: &str = "Removed Pinned Tab";
 pub const PAGE_FOCUS_RESTORE_WINDOW: Duration = Duration::from_secs(1);
 pub const PAGE_FOCUS_RETRY: Duration = Duration::from_millis(50);
+const AGENT_TICK: Duration = Duration::from_millis(50);
 const PAGE_DRAW_POLL: Duration = Duration::from_millis(16);
 const UNCOVER_POLL: Duration = Duration::from_millis(100);
 const FULL_SCREEN_RESTORE_POLL: Duration = Duration::from_millis(250);
@@ -227,6 +228,8 @@ pub struct BrowserWindowView {
     full_screen_counts: crate::window::page_full_screen::EntryCounts,
     peek_focus: Option<(TabId, Option<TabId>)>,
     restore_tick: Option<Task<()>>,
+    agent: crate::agent_overlay::Overlay,
+    agent_watching: bool,
     covers: Option<crate::window::page_full_screen::Covers>,
     cover_task: Option<Task<()>>,
     cover_turns: crate::window::page_full_screen::CoverTurns,
@@ -531,7 +534,8 @@ impl BrowserWindowView {
                 | HostTopics::PICTURES
                 | HostTopics::MENU_CLOSED
                 | HostTopics::MENU_BAR
-                | HostTopics::PAGE_PRESSED,
+                | HostTopics::PAGE_PRESSED
+                | HostTopics::AGENT,
             window,
             cx,
             Self::on_host_data,
@@ -631,6 +635,8 @@ impl BrowserWindowView {
             full_screen_counts: Default::default(),
             peek_focus: None,
             restore_tick: None,
+            agent: crate::agent_overlay::Overlay::default(),
+            agent_watching: false,
             covers: None,
             cover_task: None,
             cover_turns: Default::default(),
@@ -877,6 +883,9 @@ impl BrowserWindowView {
         if topics.contains(HostTopics::MENU_CLOSED) {
             self.retry_page_focus_after_menu(window, cx);
         }
+        if topics.contains(HostTopics::AGENT) && !self.removed {
+            self.agent_changed(window, cx);
+        }
         if !switcher_open && !self.needs_host_redraw(topics) {
             return;
         }
@@ -899,6 +908,54 @@ impl BrowserWindowView {
             }
             cx.notify();
         }
+    }
+
+    fn agent_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let now = crate::sidebar::motion_clock::now();
+        let panel = self.host.agent_panel(&self.window_id);
+        if self.agent.sync(panel, now) {
+            cx.notify();
+        }
+        self.arm_agent_tick(window, cx);
+    }
+
+    fn arm_agent_tick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.agent_watching {
+            return;
+        }
+        self.agent_watching = true;
+        cx.spawn_in(window, async move |view, cx| {
+            loop {
+                cx.background_executor().timer(AGENT_TICK).await;
+                let keep = view
+                    .update_in(cx, |this, _, cx| {
+                        let now = crate::sidebar::motion_clock::now();
+                        let panel = this.host.agent_panel(&this.window_id);
+                        let changed = this.agent.sync(panel, now);
+                        if changed || this.agent.needs_frame(now) {
+                            cx.notify();
+                        }
+                        this.agent.visible() || this.agent.needs_frame(now)
+                    })
+                    .unwrap_or(false);
+                if !keep {
+                    break;
+                }
+            }
+            view.update_in(cx, |this, window, cx| {
+                this.agent_watching = false;
+                let now = crate::sidebar::motion_clock::now();
+                let panel = this.host.agent_panel(&this.window_id);
+                if this.agent.sync(panel, now) {
+                    cx.notify();
+                }
+                if this.agent.visible() {
+                    this.arm_agent_tick(window, cx);
+                }
+            })
+            .ok();
+        })
+        .detach();
     }
 
     fn user_zooms(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -6431,6 +6488,10 @@ impl BrowserWindowView {
             .children(finds.iter().map(|(tab, rect, live)| {
                 self.find_bar_on(&chrome, tab, *rect, find_plate, *live, true)
             }))
+            .children(
+                crate::agent_overlay::render(&chrome, page, find_plate, &self.agent, now)
+                    .into_iter(),
+            )
             .children(
                 self.viewport_prompts(&chrome, active.as_ref(), &layout, |tab| {
                     stock_shown && (natives.contains_key(tab) || active_id.as_ref() == Some(tab))

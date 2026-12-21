@@ -363,6 +363,7 @@ changes it today, 🔍 read only, 🗺️ designed below, ⛔ deliberately not e
 | live | `live.list {profile?}`, `live.items {folder, limit?, offset?}` | `live.create {kind, profile?, sources?, name?}`, `live.update {folder, name?, icon?, color?, collapsed?, sources?, filters?, query?, groupStacks?, showCompleted?}`, `live.remove`, `live.refresh`, `live.hide {folder, items}`, `live.unhide`, `live.markRead {folder, items?}`, `live.setRepoHidden {folder, repo, hidden}`, `live.open {folder, item, window?}` |
 | presets | `presets.describe {code}` | `presets.apply {code, window?}` |
 | airTraffic | `airTraffic.rules`, `airTraffic.test {url, from?}` | `airTraffic.addRule`, `airTraffic.updateRule {id, …}`, `airTraffic.removeRule {id}`, `airTraffic.moveRule {id, index}`, `airTraffic.setFallback {open, profile?, group?}` |
+| agent | `agent.status {window?}` → `{note, question}` | `agent.note {text, window?}` → `{noted}`, `agent.ask {question, options?, window?}` → `{questionId, answer}` |
 
 `settings.set` takes the same keys and values `config.json` does (`state/settings/configAllowlist.ts`, checked by
 `checkedSettings`), applied with `updateSettings`, so a value the Settings UI can choose is a value the command can set.
@@ -389,6 +390,17 @@ same call wins over the fallback.
 `extensionSearchEngines` stays read only: it mirrors the engines installed extensions provide, Settings has no
 control for it, and a written value would be overwritten from the extensions on the next refresh. Change it through
 the extension (`extensions.setEnabled`, `extensions.uninstall`).
+
+### The agent's overlay
+
+The window's top-right corner carries a small overlay the agent drives, drawn over the page and under the browser's
+own chrome. `agent.note {text, window?}` puts one line there, saying what the agent is doing now; the line fades out
+on its own after nine seconds, so a chatty agent never piles notes up. `agent.ask {question, options?, window?}` asks
+the person a question: the app rings a short sound, the question shows with the buttons given (Yes and No when there
+are none), and the call waits for the answer, up to 110 seconds. The answer comes back as `{questionId, answer}`, and
+the call fails when nobody answers in time. `agent.status {window?}` reads what the agent last said and whether a
+question is still waiting. The window is the last focused one when the call leaves it out, and a call with no window
+open is refused.
 
 ### Tile folders, icons, shared and live folders, presets, Air Traffic
 

@@ -31,6 +31,7 @@ impl HostTopics {
     pub const MENU_BAR: HostTopics = HostTopics(1 << 12);
     pub const PAGE_PRESSED: HostTopics = HostTopics(1 << 13);
     pub const APP_ICONS: HostTopics = HostTopics(1 << 14);
+    pub const AGENT: HostTopics = HostTopics(1 << 15);
     pub const ALL: HostTopics = HostTopics(u16::MAX);
 
     pub fn contains(self, other: HostTopics) -> bool {
@@ -1020,6 +1021,20 @@ pub fn folder_label_on(
         Some(rest) => format!("~{rest}"),
         None => path.to_owned(),
     }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AgentQuestion {
+    pub id: String,
+    pub text: String,
+    pub options: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AgentPanel {
+    pub note: Option<String>,
+    pub note_until: Option<u64>,
+    pub question: Option<AgentQuestion>,
 }
 
 #[cfg(test)]

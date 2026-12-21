@@ -178,10 +178,8 @@ fn clone_tab(c: &AppCoordinator, connection: u64, params: &Value) -> Result<Valu
         )
     });
     ardia_telemetry::counts::count(CLONES_OPENED);
-    if let Some(window) = after.tab(copy.as_str()).map(|t| t.window_id.clone())
-        && after.auto_hides_tabs(window.as_str())
-    {
-        let _ = c.dispatch_action(Action::ToggleSidebar { window });
+    if let Some(window) = after.tab(copy.as_str()).map(|t| t.window_id.clone()) {
+        crate::agent_sidebar::reveal(c, &window);
     }
     let after = c.store().snapshot();
     let row = crate::control_tabs::tab_row(&after, copy.as_str());

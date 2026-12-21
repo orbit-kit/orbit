@@ -99,6 +99,13 @@ pub enum Action {
     ToggleSidebar {
         window: WindowId,
     },
+    RevealSidebarForAgent {
+        window: WindowId,
+    },
+    HideSidebarForAgent {
+        window: WindowId,
+        seq: u64,
+    },
     SetSidebarPeeking {
         window: WindowId,
         peeking: bool,

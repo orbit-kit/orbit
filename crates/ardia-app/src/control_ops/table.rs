@@ -81,6 +81,7 @@ impl SocketMethod {
 }
 
 const AREAS: &[&[SocketMethod]] = &[
+    super::agent::METHODS,
     super::splits::METHODS,
     super::peek::METHODS,
     super::settings::METHODS,
@@ -181,7 +182,7 @@ mod tests {
         catalog.sort_all_objects();
         assert_eq!(
             format!("{:x}", Sha256::digest(catalog.to_string())),
-            "6a2c0575efee8542f3540f072ea27d88860db5eaf419a6768d3c24af224c7eaf",
+            "76d4465cc9a69b1b0e68e7aafa81ffe8d3887dca36c37578959f6d7a1ba5ca59",
             "review changes to the ordered socket catalog and its schemas before updating the digest"
         );
     }
@@ -189,7 +190,9 @@ mod tests {
     #[test]
     fn every_method_that_asks_the_user_waits_long_enough_for_a_person_to_answer() {
         let asking: Vec<&SocketMethod> = methods()
-            .filter(|m| m.description.contains("Ardia asks"))
+            .filter(|m| {
+                m.description.contains("Ardia asks") || m.description.contains("asks the person")
+            })
             .collect();
         assert!(
             asking.len() >= 4,

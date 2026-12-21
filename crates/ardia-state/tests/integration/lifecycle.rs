@@ -628,6 +628,70 @@ fn profiles_switch_per_window_and_deleting_one_moves_windows_away() {
 }
 
 #[test]
+fn the_agent_opens_the_sidebar_and_slides_it_away_again() {
+    let mut e = Env::new();
+    let win = e.win.clone();
+    e.set("autoHideTabs", true);
+    assert!(e.s().auto_hides_tabs(win.as_str()));
+    e.act(Action::RevealSidebarForAgent {
+        window: win.clone(),
+    });
+    assert!(!e.s().auto_hides_tabs(win.as_str()));
+    assert!(e.s().sidebar_shown(win.as_str()));
+    let seq = e.win().agent_sidebar.expect("the agent opened it").seq;
+    e.act(Action::HideSidebarForAgent {
+        window: win.clone(),
+        seq,
+    });
+    assert!(e.s().auto_hides_tabs(win.as_str()));
+    assert!(!e.s().sidebar_shown(win.as_str()));
+}
+
+#[test]
+fn an_older_agent_hide_leaves_the_sidebar_the_agent_just_opened_alone() {
+    let mut e = Env::new();
+    let win = e.win.clone();
+    e.set("autoHideTabs", true);
+    e.act(Action::RevealSidebarForAgent {
+        window: win.clone(),
+    });
+    let first = e.win().agent_sidebar.expect("the agent opened it").seq;
+    e.act(Action::RevealSidebarForAgent {
+        window: win.clone(),
+    });
+    let second = e.win().agent_sidebar.expect("the agent opened it").seq;
+    assert!(second > first);
+    e.act(Action::HideSidebarForAgent {
+        window: win.clone(),
+        seq: first,
+    });
+    assert!(!e.s().auto_hides_tabs(win.as_str()));
+    e.act(Action::HideSidebarForAgent {
+        window: win.clone(),
+        seq: second,
+    });
+    assert!(e.s().auto_hides_tabs(win.as_str()));
+}
+
+#[test]
+fn the_person_toggles_the_sidebar_and_the_agent_leaves_it_as_they_left_it() {
+    let mut e = Env::new();
+    let win = e.win.clone();
+    e.set("autoHideTabs", true);
+    e.act(Action::RevealSidebarForAgent {
+        window: win.clone(),
+    });
+    let seq = e.win().agent_sidebar.expect("the agent opened it").seq;
+    e.toggle_sidebar(&win);
+    assert!(e.s().auto_hides_tabs(win.as_str()));
+    e.act(Action::HideSidebarForAgent {
+        window: win.clone(),
+        seq,
+    });
+    assert!(e.s().auto_hides_tabs(win.as_str()));
+}
+
+#[test]
 fn auto_hide_and_tab_layout_settings_manage_window_overrides() {
     let mut e = Env::new();
     let win = e.win.clone();

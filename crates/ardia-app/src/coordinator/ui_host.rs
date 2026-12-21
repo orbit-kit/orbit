@@ -1482,6 +1482,17 @@ impl UiHost for AppCoordinator {
         Some(&self.signal)
     }
 
+    fn agent_panel(&self, window: &WindowId) -> ardia_ui::host_data::AgentPanel {
+        crate::agent_desk::panel(window.as_str())
+    }
+
+    fn answer_agent(&self, window: &WindowId, answer: &str) {
+        if crate::agent_desk::answer(window.as_str(), answer) {
+            ardia_telemetry::counts::count("agent_question_answered");
+            self.signal.emit(HostTopics::AGENT);
+        }
+    }
+
     fn updater(&self) -> Option<ardia_ui::host::UpdaterState> {
         let (scratch, background) = (self.config.scratch, self.config.background);
         Some(crate::updater::with(scratch, background, |updater| {

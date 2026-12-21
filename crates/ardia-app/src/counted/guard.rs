@@ -17,6 +17,7 @@ const REVIEWED: &[(&str, &str)] = &[
     ("acted_full_screen/macos.rs watch block", "per-event"),
     ("acted_full_screen/macos.rs watch block", "per-event"),
     ("adopt/refusal.rs ask_in_window executor", "token-captured"),
+    ("agent_beep.rs ring thread", "no-telemetry"),
     ("arc_themes.rs choices thread", "no-telemetry"),
     ("boot/macos.rs schedule dispatch", "per-event"),
     ("calendar/macos.rs on_change block", "per-event"),

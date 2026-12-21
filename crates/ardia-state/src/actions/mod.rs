@@ -18,7 +18,9 @@ use crate::shortcuts::{Shortcut, reset_override, set_override};
 use crate::splits::{MAX_SPLIT_PANES, PaneDirection, SplitSide, SplitView, even_slots};
 use crate::state::{BrowserState, order_sections, section_rank};
 use crate::tabs::{FindState, SecurityState, SitePrompt, Tab, TabSnapshot};
-use crate::windows::{BrowserWindow, CommandBarState, PeekCard, Popover, Toast, WindowKind};
+use crate::windows::{
+    AgentSidebar, BrowserWindow, CommandBarState, PeekCard, Popover, Toast, WindowKind,
+};
 use ardia_theme::{IconTheme, ProfileColor, ProfileTheme, RgbaColor};
 use indexmap::IndexMap;
 use std::collections::{HashMap, HashSet};
@@ -546,7 +548,38 @@ impl<'a> Tx<'a> {
             Action::ToggleSidebar { window } => {
                 let hidden = self.s.auto_hides_tabs(window.as_str());
                 self.edit_window(&window, Topics::WINDOWS, |w| {
-                    w.auto_hide_tabs = Some(!hidden)
+                    w.auto_hide_tabs = Some(!hidden);
+                    w.agent_sidebar = w.agent_sidebar.map(|a| AgentSidebar {
+                        seq: a.seq,
+                        auto_hide: false,
+                    });
+                })
+                .map(|_| ())
+            }
+            Action::RevealSidebarForAgent { window } => {
+                let hidden = self.s.auto_hides_tabs(window.as_str());
+                self.edit_window(&window, Topics::WINDOWS, |w| {
+                    let seq = w.agent_sidebar.map_or(1, |a| a.seq.saturating_add(1));
+                    w.agent_sidebar = Some(AgentSidebar {
+                        seq,
+                        auto_hide: hidden,
+                    });
+                    w.auto_hide_tabs = Some(false);
+                })
+                .map(|_| ())
+            }
+            Action::HideSidebarForAgent { window, seq } => {
+                self.edit_window(&window, Topics::WINDOWS, |w| {
+                    if w
+                        .agent_sidebar
+                        .is_some_and(|a| a.seq == seq && a.auto_hide)
+                    {
+                        w.auto_hide_tabs = Some(true);
+                        w.agent_sidebar = w.agent_sidebar.map(|a| AgentSidebar {
+                            seq: a.seq,
+                            auto_hide: false,
+                        });
+                    }
                 })
                 .map(|_| ())
             }

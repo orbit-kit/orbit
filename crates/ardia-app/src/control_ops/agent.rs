@@ -8,7 +8,8 @@ use super::table::{Done, SocketMethod, method};
 use crate::coordinator::AppCoordinator;
 use crate::ipc::ControlError;
 
-const ASKS_WITHIN: Duration = Duration::from_secs(110);
+const ASK_BUDGET: Duration = Duration::from_secs(110);
+const ANSWER_WITHIN: Duration = Duration::from_secs(100);
 
 pub const METHODS: &[SocketMethod] = &[
     method! {
@@ -17,7 +18,7 @@ pub const METHODS: &[SocketMethod] = &[
         obj(json!({ "text": text("What the agent is doing now"), "window": id("The window to show it in") }), &["text"])
     },
     method! {
-        "agent.ask", false, Later(ask) wait Some(ASKS_WITHIN), "{ questionId, answer }",
+        "agent.ask", false, Later(ask) wait Some(ASK_BUDGET), "{ questionId, answer }",
         "Orbit asks the person a question in the window's top-right overlay, rings a small sound, and waits for the answer",
         obj(json!({ "question": text("The question to ask"), "options": ids("Buttons to offer the person", 4), "window": id("The window to ask in") }), &["question"])
     },
@@ -91,7 +92,7 @@ fn ask(c: &AppCoordinator, _: u64, params: Value, done: Done) {
     c.signal.emit(ardia_ui::host_data::HostTopics::AGENT);
     let window_id = window.id.as_str().to_owned();
     later(c, done, async move {
-        let deadline = crate::counted::sleep_under("agent question wait", ASKS_WITHIN);
+        let deadline = crate::counted::sleep_under("agent question wait", ANSWER_WITHIN);
         let answer = match futures::future::select(answers, deadline).await {
             futures::future::Either::Left((answer, _)) => answer.ok(),
             futures::future::Either::Right(_) => None,

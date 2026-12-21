@@ -397,10 +397,11 @@ The window's top-right corner carries a small overlay the agent drives, drawn ov
 own chrome. `agent.note {text, window?}` puts one line there, saying what the agent is doing now; the line fades out
 on its own after nine seconds, so a chatty agent never piles notes up. `agent.ask {question, options?, window?}` asks
 the person a question: the app rings a short sound, the question shows with the buttons given (Yes and No when there
-are none), and the call waits for the answer, up to 110 seconds. The answer comes back as `{questionId, answer}`, and
-the call fails when nobody answers in time. `agent.status {window?}` reads what the agent last said and whether a
-question is still waiting. The window is the last focused one when the call leaves it out, and a call with no window
-open is refused.
+are none), and the call waits for the answer, up to 100 seconds, which sits inside the method's own 110-second budget,
+so the caller hears that nobody answered rather than that the request timed out. The answer comes back as
+`{questionId, answer}`, and the call fails when nobody answers in time. `agent.status {window?}` reads what the agent
+last said and whether a question is still waiting. The window is the last focused one when the call leaves it out, and
+a call with no window open is refused.
 
 ### Tile folders, icons, shared and live folders, presets, Air Traffic
 

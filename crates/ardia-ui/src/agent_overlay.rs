@@ -18,10 +18,10 @@ pub const WIDTH: f32 = 340.0;
 pub const MIN_WIDTH: f32 = 220.0;
 const FADE: Duration = Duration::from_millis(200);
 const NOTE_FADE_MS: u64 = 400;
-const CARD_SLIDE: f32 = 16.0;
-const WORD_STAGGER: Duration = Duration::from_millis(28);
-const WORD_TRAVEL: Duration = Duration::from_millis(220);
-const WORD_SLIDE: f32 = 10.0;
+const CARD_SLIDE: f32 = 22.0;
+const TOKEN_EVERY: Duration = Duration::from_millis(55);
+const TOKEN_TRAVEL: Duration = Duration::from_millis(190);
+const TOKEN_SLIDE: f32 = 12.0;
 const PILL_DELAY: Duration = Duration::from_millis(90);
 const PILL_STAGGER: Duration = Duration::from_millis(55);
 const PILL_TRAVEL: Duration = Duration::from_millis(200);
@@ -61,7 +61,18 @@ impl Stream {
         if self.words == 0 {
             return Duration::ZERO;
         }
-        WORD_STAGGER * (self.words - 1) as u32 + WORD_TRAVEL
+        TOKEN_EVERY * (self.words - 1) as u32 + TOKEN_TRAVEL
+    }
+
+    fn revealed(&self, now: Instant) -> usize {
+        if self.words == 0 {
+            return 0;
+        }
+        let elapsed = self.elapsed(now);
+        if elapsed == Duration::MAX {
+            return self.words;
+        }
+        ((elapsed.as_nanos() / TOKEN_EVERY.as_nanos()) as usize + 1).min(self.words)
     }
 
     fn running(&self, now: Instant) -> bool {
@@ -77,21 +88,30 @@ fn step(elapsed: Duration, delay: Duration, travel: Duration) -> f32 {
     Curve::EaseOut.apply(since.as_secs_f32() / travel.as_secs_f32())
 }
 
-fn streamed_words(text: &str, elapsed: Duration, color: Hsla, size: f32) -> AnyElement {
+fn streamed_words(
+    text: &str,
+    stream: &Stream,
+    now: Instant,
+    color: Hsla,
+    size: f32,
+) -> AnyElement {
+    let elapsed = stream.elapsed(now);
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let shown = stream.revealed(now).min(words.len());
     div()
         .flex()
         .flex_wrap()
         .items_baseline()
         .gap(px(space::XS))
-        .children(text.split_whitespace().enumerate().map(|(index, word)| {
-            let travel = step(elapsed, WORD_STAGGER * index as u32, WORD_TRAVEL);
+        .children(words[..shown].iter().enumerate().map(|(index, word)| {
+            let travel = step(elapsed, TOKEN_EVERY * index as u32, TOKEN_TRAVEL);
             div()
                 .relative()
-                .left(px(WORD_SLIDE * (1.0 - travel)))
+                .left(px(TOKEN_SLIDE * (1.0 - travel)))
                 .opacity(travel)
                 .text_size(px(size))
                 .text_color(color)
-                .child(SharedString::from(word.to_owned()))
+                .child(SharedString::from((*word).to_owned()))
         }))
         .into_any_element()
 }
@@ -243,7 +263,8 @@ pub fn render(
             .child(
                 div().flex_1().min_w_0().child(streamed_words(
                     &text,
-                    overlay.note_stream.elapsed(now),
+                    &overlay.note_stream,
+                    now,
                     p.text_secondary,
                     crate::primitives::tokens::type_size::small(),
                 )),
@@ -315,7 +336,8 @@ fn question_card(
         .gap(px(space::S))
         .child(streamed_words(
             &question.text,
-            elapsed,
+            stream,
+            now,
             p.text,
             crate::primitives::tokens::type_size::body(),
         ))

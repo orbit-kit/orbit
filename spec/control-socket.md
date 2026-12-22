@@ -394,10 +394,11 @@ the extension (`extensions.setEnabled`, `extensions.uninstall`).
 ### The agent's overlay
 
 The window's top-right corner carries a small overlay the agent drives, drawn over the page and under the browser's
-own chrome. `agent.note {text, window?}` puts one line there, saying what the agent is doing now; the line fades out
-on its own after nine seconds, so a chatty agent never piles notes up. `agent.ask {question, options?, window?}` asks
-the person a question: the app rings a short sound, the question shows with the buttons given (Yes and No when there
-are none), and the call waits for the answer, up to 100 seconds, which sits inside the method's own 110-second budget,
+own chrome. `agent.note {text, window?}` puts one line there, saying what the agent is doing now; the line streams in
+a word at a time from the side, then fades out on its own after nine seconds, so a chatty agent never piles notes up.
+`agent.ask {question, options?, window?}` asks the person a question: the app rings a short sound, the question
+streams in, the buttons given (Yes and No when there are none) follow once the question lands, and the call waits for
+the answer, up to 100 seconds, which sits inside the method's own 110-second budget,
 so the caller hears that nobody answered rather than that the request timed out. The answer comes back as
 `{questionId, answer}`, and the call fails when nobody answers in time. `agent.status {window?}` reads what the agent
 last said and whether a question is still waiting. The window is the last focused one when the call leaves it out, and

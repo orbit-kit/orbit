@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use gpui::{AnyElement, SharedString, div, prelude::*};
+use gpui::{AnyElement, Hsla, SharedString, div, prelude::*};
 
 use ardia_theme::tokens::{radius, space};
 
@@ -18,11 +18,90 @@ pub const WIDTH: f32 = 340.0;
 pub const MIN_WIDTH: f32 = 220.0;
 const FADE: Duration = Duration::from_millis(200);
 const NOTE_FADE_MS: u64 = 400;
+const CARD_SLIDE: f32 = 16.0;
+const WORD_STAGGER: Duration = Duration::from_millis(28);
+const WORD_TRAVEL: Duration = Duration::from_millis(220);
+const WORD_SLIDE: f32 = 10.0;
+const PILL_DELAY: Duration = Duration::from_millis(90);
+const PILL_STAGGER: Duration = Duration::from_millis(55);
+const PILL_TRAVEL: Duration = Duration::from_millis(200);
+const PILL_SLIDE: f32 = 12.0;
+
+#[derive(Clone, Debug, Default)]
+struct Stream {
+    key: String,
+    words: usize,
+    started: Option<Instant>,
+}
+
+impl Stream {
+    fn follow(&mut self, key: String, now: Instant) -> bool {
+        if key == self.key {
+            return false;
+        }
+        self.words = key.split_whitespace().count();
+        self.key = key;
+        self.started = (!self.key.is_empty()).then_some(now);
+        true
+    }
+
+    fn clear(&mut self) {
+        self.key.clear();
+        self.words = 0;
+        self.started = None;
+    }
+
+    fn elapsed(&self, now: Instant) -> Duration {
+        self.started
+            .map(|start| now.saturating_duration_since(start))
+            .unwrap_or(Duration::MAX)
+    }
+
+    fn last_word_at(&self) -> Duration {
+        if self.words == 0 {
+            return Duration::ZERO;
+        }
+        WORD_STAGGER * (self.words - 1) as u32 + WORD_TRAVEL
+    }
+
+    fn running(&self, now: Instant) -> bool {
+        self.started.is_some() && self.elapsed(now) < self.last_word_at()
+    }
+}
+
+fn step(elapsed: Duration, delay: Duration, travel: Duration) -> f32 {
+    let since = elapsed.saturating_sub(delay);
+    if since >= travel {
+        return 1.0;
+    }
+    Curve::EaseOut.apply(since.as_secs_f32() / travel.as_secs_f32())
+}
+
+fn streamed_words(text: &str, elapsed: Duration, color: Hsla, size: f32) -> AnyElement {
+    div()
+        .flex()
+        .flex_wrap()
+        .items_baseline()
+        .gap(px(space::XS))
+        .children(text.split_whitespace().enumerate().map(|(index, word)| {
+            let travel = step(elapsed, WORD_STAGGER * index as u32, WORD_TRAVEL);
+            div()
+                .relative()
+                .left(px(WORD_SLIDE * (1.0 - travel)))
+                .opacity(travel)
+                .text_size(px(size))
+                .text_color(color)
+                .child(SharedString::from(word.to_owned()))
+        }))
+        .into_any_element()
+}
 
 pub struct Overlay {
     pub panel: AgentPanel,
     motion: Motion,
     fading_note: Option<String>,
+    note_stream: Stream,
+    question_stream: Stream,
 }
 
 impl Default for Overlay {
@@ -31,6 +110,8 @@ impl Default for Overlay {
             panel: AgentPanel::default(),
             motion: Motion::rest(0.0),
             fading_note: None,
+            note_stream: Stream::default(),
+            question_stream: Stream::default(),
         }
     }
 }
@@ -44,6 +125,15 @@ impl Overlay {
         self.panel = panel;
         let shown = self.visible();
         self.fading_note = if shown { None } else { leaving };
+        if !shown {
+            self.note_stream.clear();
+            self.question_stream.clear();
+        } else {
+            self.note_stream
+                .follow(self.panel.note.clone().unwrap_or_default(), now);
+            self.question_stream
+                .follow(question_key(self.panel.question.as_ref()), now);
+        }
         self.motion
             .go(if shown { 1.0 } else { 0.0 }, FADE, Curve::EaseOut, now);
         true
@@ -58,13 +148,29 @@ impl Overlay {
     }
 
     pub fn needs_frame(&self, now: Instant) -> bool {
-        if self.motion.running(now) {
+        if self.motion.running(now)
+            || self.note_stream.running(now)
+            || self.question_stream.running(now)
+            || !self.question_pills_settled(now)
+        {
             return true;
         }
         match self.panel.note_until {
             Some(until) => until.saturating_sub(epoch_ms()) <= NOTE_FADE_MS,
             None => false,
         }
+    }
+
+    fn question_pills_settled(&self, now: Instant) -> bool {
+        let Some(question) = self.panel.question.as_ref() else {
+            return true;
+        };
+        let pills = question.options.len().max(2) as u32;
+        let landed = self.question_stream.last_word_at()
+            + PILL_DELAY
+            + PILL_STAGGER * (pills - 1)
+            + PILL_TRAVEL;
+        self.question_stream.elapsed(now) >= landed
     }
 
     fn note_text(&self) -> Option<String> {
@@ -78,6 +184,12 @@ impl Overlay {
         let left = until.saturating_sub(epoch_ms()) as f32 / NOTE_FADE_MS as f32;
         left.clamp(0.0, 1.0)
     }
+}
+
+fn question_key(question: Option<&AgentQuestion>) -> String {
+    question
+        .map(|question| format!("{}\u{0}{}", question.id, question.text))
+        .unwrap_or_default()
 }
 
 pub fn epoch_ms() -> u64 {
@@ -129,19 +241,19 @@ pub fn render(
                     .bg(p.text_secondary),
             )
             .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .text_size(px(crate::primitives::tokens::type_size::small()))
-                    .text_color(p.text_secondary)
-                    .child(SharedString::from(text)),
+                div().flex_1().min_w_0().child(streamed_words(
+                    &text,
+                    overlay.note_stream.elapsed(now),
+                    p.text_secondary,
+                    crate::primitives::tokens::type_size::small(),
+                )),
             )
     });
     let question = overlay
         .panel
         .question
         .as_ref()
-        .map(|question| question_card(c, question));
+        .map(|question| question_card(c, question, &overlay.question_stream, now));
     if note.is_none() && question.is_none() {
         return None;
     }
@@ -149,7 +261,7 @@ pub fn render(
         c.p.control_panel("agent-overlay", radius::card())
             .debug_selector(|| "agent-overlay".into())
             .absolute()
-            .left(px(left))
+            .left(px(left + CARD_SLIDE * (1.0 - opacity)))
             .top(px(top))
             .w(px(width))
             .opacity(opacity)
@@ -163,35 +275,50 @@ pub fn render(
     )
 }
 
-fn question_card(c: &Chrome, question: &AgentQuestion) -> AnyElement {
+fn question_card(
+    c: &Chrome,
+    question: &AgentQuestion,
+    stream: &Stream,
+    now: Instant,
+) -> AnyElement {
     let p = c.p;
     let options = if question.options.is_empty() {
         vec!["Yes".to_owned(), "No".to_owned()]
     } else {
         question.options.clone()
     };
-    let buttons = div()
-        .flex()
-        .flex_wrap()
-        .gap(px(space::S))
-        .children(options.into_iter().map(|option| {
+    let elapsed = stream.elapsed(now);
+    let landed = stream.last_word_at() + PILL_DELAY;
+    let pills = options
+        .into_iter()
+        .enumerate()
+        .map(|(index, option)| {
+            let travel = step(elapsed, landed + PILL_STAGGER * index as u32, PILL_TRAVEL);
             let id = format!("agent-option:{option}");
-            PillButton::new(id, option.clone(), p)
-                .chip()
-                .on_click(c.emit.click(Msg::AgentAnswer(option)))
-        }));
+            div()
+                .relative()
+                .left(px(PILL_SLIDE * (1.0 - travel)))
+                .opacity(travel)
+                .child(
+                    PillButton::new(id, option.clone(), p)
+                        .chip()
+                        .on_click(c.emit.click(Msg::AgentAnswer(option))),
+                )
+        })
+        .collect::<Vec<_>>();
+    let buttons = div().flex().flex_wrap().gap(px(space::S)).children(pills);
     div()
         .id("agent-question")
         .debug_selector(|| "agent-question".into())
         .flex()
         .flex_col()
         .gap(px(space::S))
-        .child(
-            div()
-                .text_size(px(crate::primitives::tokens::type_size::body()))
-                .text_color(p.text)
-                .child(SharedString::from(question.text.clone())),
-        )
+        .child(streamed_words(
+            &question.text,
+            elapsed,
+            p.text,
+            crate::primitives::tokens::type_size::body(),
+        ))
         .child(buttons)
         .into_any_element()
 }

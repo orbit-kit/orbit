@@ -248,27 +248,14 @@ pub fn render(
         div()
             .id("agent-note")
             .debug_selector(|| "agent-note".into())
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(px(space::S))
             .opacity(overlay.note_opacity())
-            .child(
-                div()
-                    .flex_none()
-                    .size(px(7.))
-                    .rounded_full()
-                    .bg(p.text_secondary),
-            )
-            .child(
-                div().flex_1().min_w_0().child(streamed_words(
-                    &text,
-                    &overlay.note_stream,
-                    now,
-                    p.text_secondary,
-                    crate::primitives::tokens::type_size::small(),
-                )),
-            )
+            .child(streamed_words(
+                &text,
+                &overlay.note_stream,
+                now,
+                p.text,
+                crate::primitives::tokens::type_size::body(),
+            ))
     });
     let question = overlay
         .panel

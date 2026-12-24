@@ -440,11 +440,6 @@ fn stock_new_tab_page(
     let bar = geometry.bar;
     let local = Rect::new(bar.x - page.x, bar.y - page.y, bar.w, bar.h);
     let show_heading = incognito && local.y >= HEADING_ICON_HEIGHT;
-    let mark_room = if incognito {
-        local.y - HEADING_HEIGHT - HEADING_GAP_ABOVE_MARK
-    } else {
-        local.y
-    };
     div()
         .id("new-tab-page")
         .debug_selector(|| "new-tab-page".into())
@@ -453,37 +448,8 @@ fn stock_new_tab_page(
         .top(px(page.y))
         .w(px(page.w))
         .h(px(page.h))
-        .child(crate::onboarding::tour::probe(
-            c.window.id.clone(),
-            crate::onboarding::tour::Anchor::Page,
-        ))
-        .when_some(power_up(c, tab, page, local), |this, layer| {
-            this.child(layer)
-        })
         .when(show_heading, |this| this.child(incognito_heading(c, local)))
-        .when(mark_room > 0.0, |this| {
-            this.child(
-                div()
-                    .absolute()
-                    .w_full()
-                    .h(px(2.0 * local.y))
-                    .when(mark_room < MARK_ABOVE_BAR, |this| {
-                        this.scale(mark_room / MARK_ABOVE_BAR)
-                    })
-                    .child(mark(c, tab, geometry.mark, page)),
-            )
-        })
         .child(crate::omnibox::view::hero_bar(c, local, hero.is_some()))
-        .child(extras::NtpExtrasLayer::new(
-            c,
-            page,
-            local,
-            if incognito {
-                div().into_any_element()
-            } else {
-                personalize::PersonalizeCorner::new(c).into_any_element()
-            },
-        ))
         .into_any_element()
 }
 

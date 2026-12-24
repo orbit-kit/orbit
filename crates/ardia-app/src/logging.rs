@@ -1,3 +1,4 @@
+use std::fmt::Write as _;
 use std::io::{self, Write};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
@@ -9,7 +10,8 @@ use anstream::ColorChoice;
 use env_logger::{Target, WriteStyle};
 use log::{Log, Metadata, Record};
 
-pub const LOG_ENV: &str = "ARDIA_LOG";
+pub const LOG_ENV: &str = "ORBIT_LOG";
+pub const LEGACY_LOG_ENV: &str = "ARDIA_LOG";
 pub const DEFAULT_FILTER: &str = "info,gpui=warn,naga=warn,wgpu=warn,zbus=warn";
 const QUEUED_RECORDS: usize = 1024;
 const EXIT_FLUSH_LIMIT: Duration = Duration::from_millis(250);
@@ -18,10 +20,20 @@ pub fn init() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         let filter = std::env::var(LOG_ENV)
+            .or_else(|_| std::env::var(LEGACY_LOG_ENV))
             .or_else(|_| std::env::var("RUST_LOG"))
             .unwrap_or_else(|_| DEFAULT_FILTER.to_owned());
         let mut builder = env_logger::Builder::new();
-        builder.parse_filters(&filter).format_timestamp_millis();
+        builder.parse_filters(&filter).format(|buf, record| {
+            writeln!(
+                buf,
+                "{} {:<5} {}: {}",
+                buf.timestamp_millis(),
+                record.level(),
+                record.target(),
+                record.args()
+            )
+        });
         let Ok((writer, _)) = QueuedWriter::spawn(io::stderr(), QUEUED_RECORDS) else {
             let _ = builder.try_init();
             return;
@@ -180,7 +192,7 @@ fn drain(queue: Receiver<Vec<u8>>, mut sink: impl Write, dropped: &AtomicU64, ba
         if missed > 0 {
             let _ = writeln!(
                 sink,
-                "ardia: dropped {missed} log records while stderr was not being read"
+                "orbit: dropped {missed} log records while stderr was not being read"
             );
         }
         if !record.is_empty() {
@@ -272,7 +284,7 @@ mod tests {
         handle.join().unwrap();
         assert_eq!(
             String::from_utf8(written.lock().unwrap().clone()).unwrap(),
-            "r1\nardia: dropped 7 log records while stderr was not being read\nr2\nr3\n"
+            "r1\norbit: dropped 7 log records while stderr was not being read\nr2\nr3\n"
         );
     }
 
@@ -300,7 +312,7 @@ mod tests {
         );
         assert_eq!(
             String::from_utf8(written.lock().unwrap().clone()).unwrap(),
-            "r1\nardia: dropped 1 log records while stderr was not being read\n"
+            "r1\norbit: dropped 1 log records while stderr was not being read\n"
         );
         drop(writer);
         handle.join().unwrap();

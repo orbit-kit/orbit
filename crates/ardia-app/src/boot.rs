@@ -157,16 +157,8 @@ pub fn open_store(config: &LaunchConfig) -> anyhow::Result<(Arc<BrowserStore>, b
     );
     let has_saved_session = report.source != SessionSource::Fresh;
     let mark_onboarding = saved.is_none() && has_saved_session;
-    let onboarding = crate::onboarding_launch::wanted_at_boot(
-        config.startup.onboarding,
-        saved
-            .as_ref()
-            .map(|doc| crate::onboarding_launch::SavedOnboarding {
-                completed: doc.completed(),
-                at_intro: doc.step.as_deref().is_none_or(|step| step == "intro"),
-            }),
-        has_saved_session,
-    );
+    let _ = config.startup.onboarding;
+    let onboarding = false;
     log::info!(
         "session from {:?} ({} rows dropped{}), program control {}",
         report.source,

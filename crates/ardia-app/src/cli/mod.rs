@@ -237,7 +237,7 @@ pub fn parse(
     let mut framework = env(FRAMEWORK_ENV)
         .filter(|path| !path.is_empty())
         .map(PathBuf::from);
-    let mut onboarding = true;
+    let mut onboarding = false;
     let mut ipc = true;
     let mut safe_mode = flag_on(env(crate::plugins::v3::safe_mode::SAFE_MODE_ENV));
     let mut engine_only = false;

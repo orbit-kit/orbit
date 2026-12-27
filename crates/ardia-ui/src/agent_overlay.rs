@@ -17,7 +17,7 @@ pub const TOP: f32 = 14.0;
 pub const WIDTH: f32 = 340.0;
 pub const MIN_WIDTH: f32 = 220.0;
 const FADE: Duration = Duration::from_millis(200);
-const NOTE_FADE_MS: u64 = 400;
+pub const NOTE_FADE_MS: u64 = 400;
 const CARD_SLIDE: f32 = 22.0;
 const TOKEN_EVERY: Duration = Duration::from_millis(55);
 const TOKEN_TRAVEL: Duration = Duration::from_millis(190);
@@ -168,6 +168,10 @@ impl Overlay {
     }
 
     pub fn needs_frame(&self, now: Instant) -> bool {
+        self.needs_frame_at(now, epoch_ms())
+    }
+
+    fn needs_frame_at(&self, now: Instant, wall_ms: u64) -> bool {
         if self.motion.running(now)
             || self.note_stream.running(now)
             || self.question_stream.running(now)
@@ -176,7 +180,7 @@ impl Overlay {
             return true;
         }
         match self.panel.note_until {
-            Some(until) => until.saturating_sub(epoch_ms()) <= NOTE_FADE_MS,
+            Some(until) => until.saturating_sub(wall_ms) <= NOTE_FADE_MS,
             None => false,
         }
     }
@@ -281,6 +285,50 @@ pub fn render(
             .children(question)
             .into_any_element(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settled_agent_question_stops_requesting_frames() {
+        let now = Instant::now();
+        let mut overlay = Overlay::default();
+        overlay.sync(
+            AgentPanel {
+                question: Some(AgentQuestion {
+                    id: "ask-1".into(),
+                    text: "Continue with this page?".into(),
+                    options: vec!["Continue".into(), "Stop".into()],
+                }),
+                ..AgentPanel::default()
+            },
+            now,
+        );
+        assert!(overlay.needs_frame(now));
+        assert!(!overlay.needs_frame(now + Duration::from_secs(2)));
+    }
+
+    #[test]
+    fn note_fade_and_exit_request_frames_only_while_moving() {
+        let now = Instant::now();
+        let until = 9000;
+        let mut overlay = Overlay::default();
+        overlay.sync(
+            AgentPanel {
+                note: Some("Opening the page".into()),
+                note_until: Some(until),
+                question: None,
+            },
+            now,
+        );
+        assert!(!overlay.needs_frame_at(now + Duration::from_secs(1), until - 1000));
+        assert!(overlay.needs_frame_at(now + Duration::from_secs(9), until - 200));
+        overlay.sync(AgentPanel::default(), now + Duration::from_secs(9));
+        assert!(overlay.needs_frame(now + Duration::from_secs(9)));
+        assert!(!overlay.needs_frame(now + Duration::from_secs(10)));
+    }
 }
 
 fn question_card(

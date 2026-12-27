@@ -106,7 +106,6 @@ impl Destination {
 pub const REMOVED_PIN_TITLE: &str = "Removed Pinned Tab";
 pub const PAGE_FOCUS_RESTORE_WINDOW: Duration = Duration::from_secs(1);
 pub const PAGE_FOCUS_RETRY: Duration = Duration::from_millis(50);
-const AGENT_TICK: Duration = Duration::from_millis(50);
 const PAGE_DRAW_POLL: Duration = Duration::from_millis(16);
 const UNCOVER_POLL: Duration = Duration::from_millis(100);
 const FULL_SCREEN_RESTORE_POLL: Duration = Duration::from_millis(250);
@@ -229,7 +228,7 @@ pub struct BrowserWindowView {
     peek_focus: Option<(TabId, Option<TabId>)>,
     restore_tick: Option<Task<()>>,
     agent: crate::agent_overlay::Overlay,
-    agent_watching: bool,
+    agent_wake_generation: u64,
     covers: Option<crate::window::page_full_screen::Covers>,
     cover_task: Option<Task<()>>,
     cover_turns: crate::window::page_full_screen::CoverTurns,
@@ -636,7 +635,7 @@ impl BrowserWindowView {
             peek_focus: None,
             restore_tick: None,
             agent: crate::agent_overlay::Overlay::default(),
-            agent_watching: false,
+            agent_wake_generation: 0,
             covers: None,
             cover_task: None,
             cover_turns: Default::default(),
@@ -916,41 +915,44 @@ impl BrowserWindowView {
         if self.agent.sync(panel, now) {
             cx.notify();
         }
-        self.arm_agent_tick(window, cx);
+        self.schedule_agent_note_fade(window, cx);
     }
 
-    fn arm_agent_tick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.agent_watching {
+    fn schedule_agent_note_fade(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.agent_wake_generation = self.agent_wake_generation.wrapping_add(1);
+        let generation = self.agent_wake_generation;
+        let Some(until) = self.agent.panel.note_until else {
             return;
-        }
-        self.agent_watching = true;
+        };
+        let fade_at = until.saturating_sub(crate::agent_overlay::NOTE_FADE_MS);
+        let wait = fade_at.saturating_sub(crate::agent_overlay::epoch_ms());
         cx.spawn_in(window, async move |view, cx| {
-            loop {
-                cx.background_executor().timer(AGENT_TICK).await;
-                let keep = view
-                    .update_in(cx, |this, _, cx| {
-                        let now = crate::sidebar::motion_clock::now();
-                        let panel = this.host.agent_panel(&this.window_id);
-                        let changed = this.agent.sync(panel, now);
-                        if changed || this.agent.needs_frame(now) {
-                            cx.notify();
-                        }
-                        this.agent.visible() || this.agent.needs_frame(now)
-                    })
-                    .unwrap_or(false);
-                if !keep {
-                    break;
-                }
+            cx.background_executor()
+                .timer(Duration::from_millis(wait))
+                .await;
+            let current = view
+                .update_in(cx, |this, window, _| {
+                    if this.agent_wake_generation != generation {
+                        return false;
+                    }
+                    window.request_animation_frame();
+                    true
+                })
+                .unwrap_or(false);
+            if !current {
+                return;
             }
-            view.update_in(cx, |this, window, cx| {
-                this.agent_watching = false;
+            cx.background_executor()
+                .timer(Duration::from_millis(crate::agent_overlay::NOTE_FADE_MS))
+                .await;
+            view.update_in(cx, |this, _, cx| {
+                if this.agent_wake_generation != generation {
+                    return;
+                }
                 let now = crate::sidebar::motion_clock::now();
                 let panel = this.host.agent_panel(&this.window_id);
                 if this.agent.sync(panel, now) {
                     cx.notify();
-                }
-                if this.agent.visible() {
-                    this.arm_agent_tick(window, cx);
                 }
             })
             .ok();
@@ -5405,6 +5407,9 @@ impl BrowserWindowView {
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let now = crate::sidebar::motion_clock::now();
+        if self.agent.needs_frame(now) {
+            window.request_animation_frame();
+        }
         crate::sidebar::motion_clock::note_still(cx.reduce_motion());
         crate::primitives::retired_images::drain_retired(cx);
         if self.ui.menu.is_none()

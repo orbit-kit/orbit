@@ -208,7 +208,7 @@ mod autostart_fs {
         let raw = exe.to_str()?;
         let exec = linux_escape_exec(raw)?;
         Some(format!(
-            "[Desktop Entry]\nType=Application\nName=Ardia\nExec={exec}\nIcon=ardia\nTerminal=false\nStartupNotify=false\nX-GNOME-Autostart-enabled=true\n"
+            "[Desktop Entry]\nType=Application\nName=Orbit\nExec={exec}\nIcon=ardia\nTerminal=false\nStartupNotify=false\nX-GNOME-Autostart-enabled=true\n"
         ))
     }
 

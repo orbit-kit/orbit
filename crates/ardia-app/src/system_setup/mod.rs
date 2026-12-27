@@ -69,7 +69,11 @@ pub fn apply(
 }
 
 pub fn desktop_id(flatpak_id: Option<&str>) -> String {
-    format!("{}.desktop", ardia_ui::window::main_app_id(flatpak_id))
+    if ardia_ui::window::sandbox_app_id(flatpak_id).is_some() {
+        format!("{}.desktop", ardia_ui::window::main_app_id(flatpak_id))
+    } else {
+        "ardia.desktop".to_owned()
+    }
 }
 
 pub const XDG_SETTINGS_DESKTOPS: [&str; 12] = [

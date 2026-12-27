@@ -1,0 +1,90 @@
+# orbit browse commands
+
+Every command and its forms, from the orbit command's own help: `orbit browse <command> --help` prints the whole
+entry. Generated from that help and the command table by `bun src/skill-gen.ts --write` in plugins/cli/ts.
+
+- **a11y**: `orbit browse a11y [url] [--tags t1,t2] [--selector css]`
+- **addinitscript**: `orbit browse addinitscript <js> [--stdin]`
+- **ask**: `orbit browse ask <question> [--option <text>]...`
+- **auth**: `orbit browse auth save <name> --url <https url> [--origin <url>]... --username <u> [--password-stdin]` · `[--username-selector s] [--password-selector s] [--submit-selector s]` · `orbit browse auth login <name> | list | show <name> | delete <name>`
+- **back**: `orbit browse back | forward`
+- **batch**: `orbit browse batch [--bail] [--parallel] [--out <file>] ["cmd args" | '["cmd","arg"]' ...]`
+- **cdp**: `orbit browse cdp <Domain.method> ['<json>' | --params <json>|-] [--param k=v]... [--param k:=json]... [--target browser|<tab>]` · `[--cdp-session <sessionId>] [--timeout 30s]` · `orbit browse cdp events [--target browser|<tab>] [--cdp-session <sessionId>] [--match <pattern>] [--limit 100] [--since <seq>] [--clear]` · `orbit browse cdp wait <Domain.event|Domain.*> [--target browser|<tab>] [--cdp-session <sessionId>] [--since <seq>] [--timeout 10s]` · `orbit browse cdp session [--target browser|<tab>]` · `orbit browse cdp reset [--target browser|<tab>]`
+- **check**: `orbit browse check <sel> | uncheck <sel> [--humanize] [--no-changes]`
+- **check-layout**: `orbit browse check-layout`
+- **click**: `orbit browse click <sel> [--position x,y] [--new-tab] [--button left|right|middle] [--touch] [--humanize] [--no-changes] [--no-text]`
+- **clipboard**: `orbit browse clipboard read | write <text> | copy | paste`
+- **close** (also exit, quit): `orbit browse close [--all]`
+- **console**: `orbit browse console [--clear]`
+- **cookies**: `orbit browse cookies [get] | set <name> <value> [--url u] [--domain d] [--path p] [--httpOnly] [--secure]` · `[--sameSite Strict|Lax|None] [--expires epoch] | set --curl <file> | clear`
+- **dblclick**: `orbit browse dblclick <sel> [--position x,y] [--humanize] [--no-changes]`
+- **dialog**: `orbit browse dialog status | accept [text] | dismiss`
+- **diff**: `orbit browse diff snapshot [-b baseline] [-s sel] [-i] [-c] [-d n] | screenshot --baseline <png> | url <u1> <u2>`
+- **download**: `orbit browse download <sel> <path>`
+- **drag**: `orbit browse drag <src> <dst> [--before|--after] [--synthetic] [--humanize] [--no-changes]`
+- **edit-cell**: `orbit browse edit-cell <cell> <value> [--commit enter|tab] [--within <container>] [--no-changes]`
+- **errors**: `orbit browse errors [--clear] [--uncaught]`
+- **eval** (also evaluate, js): `orbit browse eval <js> | -b <base64> | --stdin [--timeout 2m] [--out <file>] [--isolated]`
+- **fill**: `orbit browse fill <sel> <text> [--humanize] [--no-changes]`
+- **fill-otp**: `orbit browse fill-otp <code> [--within <container>] [--no-changes]` · `orbit browse fill-otp --profile <name> [--no-changes]`
+- **find**: `orbit browse find <role|text|label|placeholder|alt|title|testid|first|last|nth> <value> [action] [text] [--name n] [--exact|--partial]` · `action defaults to click (triggers side effects); pass text, hover, or is <state> to inspect without clicking`
+- **flow**: `orbit browse flow steps [--all]` · `orbit browse flow save <name> [--from n] [--to n] [--param k=v]... [--output s2r1] [--description text]` · `orbit browse flow run <name> [--param k=v]... [--fields a,b.c] [--where field=value]... [--limit n]` · `[--site s] [--timeout 60s]` · `orbit browse flow list [site] | show <name> [--site s] | rm <name> [--site s]`
+- **focus**: `orbit browse focus <sel> [--within <container>]` · `orbit browse focus <action> ... [args]`
+- **form**: `orbit browse form [<sel>] [-s <sel>] [--all] [--no-scroll]`
+- **forward**: `orbit browse forward | back`
+- **frame**: `orbit browse frame <sel|@ref|name|url> | frame main`
+- **get**: `orbit browse get text|texts|html|value|values|title|url|count|box|boxes|styles <sel> | attr <sel> <name> | attrs <sel> <name>`
+- **here**: `orbit browse here [--read] [--all]`
+- **highlight**: `orbit browse highlight <sel>`
+- **hover**: `orbit browse hover <sel> [--position x,y] [--within <container>] [--humanize] [--no-changes]`
+- **is**: `orbit browse is visible|enabled|checked <sel>`
+- **issues**: `orbit browse issues [--kind cookie,cors,csp,mixed] [--clear]`
+- **keyboard**: `orbit browse keyboard type <text> | inserttext <text>`
+- **keydown**: `orbit browse keydown <key> | keyup <key>`
+- **keyup**: `orbit browse keyup <key>`
+- **links**: `orbit browse links [pattern] [--limit n]`
+- **logpoint**: `orbit browse logpoint add <file:line[:column]> <expression> [--condition <js>] [--column n]` · `orbit browse logpoint list | rm <id>... | clear | scripts`
+- **mouse**: `orbit browse mouse click <x> <y> [left|right|middle] [--count 1..3] | dblclick <x> <y> [button] | click-batch <json-or-x,y...> [--button left|right|middle] [--count 1..3] [--delay ms] | stroke <json-or-x,y...> [--button left|right|middle] [--delay ms] | move <x> <y> | down [button] | up [button] | wheel <dy> [dx] [--humanize]`
+- **network**: `orbit browse network requests [--reload] [--filter p] [--type t] [--method m] [--status 2xx] [--clear] | request <id>` · `--reload starts recording and reloads the page, so its own loads are listed (--type xhr,fetch: its data calls)` · `| har start [--content text|all|none] | har stop [path] | route <url> [--abort|--body json] | unroute [url]`
+- **notes**: `orbit browse notes [get|set|append|list|rm] [site] [text|-]  (also `orbit notes`)`
+- **open** (also goto, navigate, visit): `orbit browse open [url] [--read] [--with-snapshot] [--lean] [--instant-motion] [--enable react-devtools] [--init-script <path>] [--capture-console] [--label name] [--here] [--profile name]`
+- **pdf**: `orbit browse pdf <path> [--landscape]`
+- **perf**: `orbit browse perf trace [--duration 5s] [--reload] [--out <file.json>]` · `orbit browse perf insight [--reload] [--duration 3s] [--crux]` · `orbit browse perf insight --trace <file.json>`
+- **plugin**: `orbit browse plugin add <npm-name[@version] | owner/repo[#ref]> [--name n] [--capability c]... | list | show <name>` · `| remove <name> | run <name> <type> [--payload json]`
+- **press** (also key): `orbit browse press [<sel>] <key> [--no-humanize]`
+- **profiler**: `orbit browse profiler start [--categories c1,c2] | stop [path]`
+- **pushstate**: `orbit browse pushstate <url>`
+- **query**: `orbit browse query <sel> [--fields name=<sel>,price=<sel>,url=<sel>@href] [--field k=<sel>] [--limit n] [--all]`
+- **react**: `orbit browse react tree | inspect <id> | renders start | renders stop | suspense [--only-dynamic]`
+- **read**: `orbit browse read [url] --fast [--outline] [--filter <pattern>]` · `orbit browse read [url...] [--tabs | --js | --fetch] [--links <pattern>] [-s <selector>] [--max-chars n] [--stdin] [--limit n] [--timeout ms] [--http] [--auto] [--lean] [--list] [--out <file>] [--nav]` · `orbit browse read [-s <list>] --scroll [--limit rows] [--match <text>] [--timeout ms]` · `orbit browse read --data [--block n|id] [--fields a,b.c] [--where field=value] [--limit n]`
+- **read-urls**: `orbit browse read-urls <url> [url...] [-s <selector>] [--concurrency n] [--timeout s] [--max-chars n]`
+- **record**: `orbit browse record start <path.webm> [url] | stop | restart <path.webm> [url]`
+- **reload** (also refresh): `orbit browse reload`
+- **removeinitscript**: `orbit browse removeinitscript <id>`
+- **repl**: `orbit repl [file.js | '<code>'] [-e '<code>'] [-f file.js] [--close] [--keep <label|tabId|all>] [--reset] [--timeout 90s] [--out <file>]`
+- **say**: `orbit browse say <text>`
+- **screenshot** (also shot): `orbit browse screenshot [sel] [path | --out path] [--full] [--annotate] [--screenshot-format png|jpeg|webp] [--screenshot-quality n] [--if-changed [--threshold pct]] [--with-snapshot]`
+- **script**: `orbit browse script [file.js | '<code>'] [-e '<code>'] [-f file.js] [--repl] [--close] [--keep <label|tabId|all>] [--reset] [--timeout 90s] [--out <file>]`
+- **scroll**: `orbit browse scroll [up|down|left|right] [px] [-s <sel>] [--no-humanize]`
+- **scrollintoview** (also scrollinto): `orbit browse scrollintoview <sel> [--humanize]`
+- **select**: `orbit browse select <sel> <value...> [--index n,...] [--humanize] [--no-changes]`
+- **session**: `orbit browse session | info | list | id [--scope cwd|worktree] [--prefix p]`
+- **set**: `orbit browse set viewport <w> <h> [scale] | viewport reset | device <name> | geo <lat> <lng> | offline [on|off] | headers <json>` · `| credentials <user> <pass> | media [dark|light|no-preference] [reduced-motion]` · `| lean on|off | motion instant|normal` · `| permission geolocation|notifications|camera|microphone|clipboard [more …]`
+- **snapshot** (also snap): `orbit browse snapshot [-i] [-c] [-d <n>] [-s <sel>] [-u] [--diff | --diff-new] [--all] [--cached] [--fold] [--with-screenshot <png>]` · `orbit browse snapshot find <query | /pattern/> [-i] [-s <sel>] [--all]`
+- **state**: `orbit browse state save|load <path>`
+- **stdio**: `orbit browse [options] stdio`
+- **storage**: `orbit browse storage local|session [get [key] | set <key> <value> | remove <key> | clear]`
+- **stream**: `orbit browse stream enable [--port n] [--input] [--url-file PATH] | disable | status`
+- **styles**: `orbit browse styles <sel> [--property color,margin-top] [--all]`
+- **tab**: `orbit browse tab [list] | new [--label name] [--profile name] [--background] [--lean] [--instant-motion] [url] | clone [--tab <tab>] [--foreground] [--fresh] | <t1|tab-…|label|targetId> | active | close [tab] [--show]`
+- **text**: `orbit browse text [selector]`
+- **tool**: `orbit browse tool <name> ['{json args}' | -] --yes [--timeout 60s]`
+- **tools**: `orbit browse tools`
+- **trace**: `orbit browse trace start [--categories c1,c2] | stop [path]`
+- **type**: `orbit browse type <sel> <text> [--no-humanize]`
+- **uncheck**: `orbit browse uncheck <sel> [--humanize] [--no-changes]`
+- **upload**: `orbit browse upload <sel> <files...>`
+- **vitals**: `orbit browse vitals [url]`
+- **wait**: `orbit browse wait <sel|ms> [--state visible|hidden|attached|detached] | [sel] --text <t> [--exact] | [sel] --regex <re> [--flags <f>] | --url <glob> |` · `--load [load|domcontentloaded|networkidle] | --fn <js> [--timeout ms]`
+- **watch**: `orbit browse watch <sel> [--say text]`
+- **window**: `orbit browse window new [url]`

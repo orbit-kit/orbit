@@ -228,7 +228,7 @@ fn linux_autostart_round_trips_atomically_and_honors_hidden_and_disable() {
     let text = std::fs::read_to_string(&entry_path).expect("desktop entry");
     assert!(text.contains("[Desktop Entry]\n"));
     assert!(text.contains("Type=Application\n"));
-    assert!(text.contains("Name=Ardia\n"));
+    assert!(text.contains("Name=Orbit\n"));
     assert!(text.contains(&expected_exec));
     assert!(text.contains("StartupNotify=false\n"));
     assert!(text.contains("X-GNOME-Autostart-enabled=true\n"));

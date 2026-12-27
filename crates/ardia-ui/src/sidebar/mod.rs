@@ -1113,7 +1113,7 @@ fn empty_area(c: &Chrome, key: &str, docked: bool) -> AnyElement {
 }
 
 pub fn pinned_shown() -> bool {
-    !ardia_theme::theme_look::hides("pinned")
+    false
 }
 
 pub fn new_tab_shown() -> bool {
@@ -1137,7 +1137,7 @@ pub fn list_side_room(paging: bool) -> f32 {
 }
 
 fn sidebar_top_gap(c: &Chrome) -> f32 {
-    if c.layout.sidebar_field {
+    if !pinned_shown() || c.layout.sidebar_field {
         0.0
     } else {
         (c.layout.first_row_top - c.layout.header).max(0.0)

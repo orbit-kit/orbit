@@ -80,7 +80,7 @@ pub fn section(view: &SettingsWindowView, row: &'static Row) -> AnyElement {
     panes::revealed_block(
         view,
         row,
-        div().child(crate::primitives::list::group(&p, rows)),
+        div().child(crate::primitives::list::flat_group(&p, rows)),
     )
 }
 

@@ -765,7 +765,7 @@ fn description_warns(view: &SettingsWindowView, row: &Row) -> bool {
 }
 
 fn group(p: &Palette, rows: Vec<AnyElement>) -> AnyElement {
-    crate::primitives::list::group(p, rows).into_any_element()
+    crate::primitives::list::flat_group(p, rows).into_any_element()
 }
 
 fn section_header(
@@ -3749,7 +3749,7 @@ pub(super) fn page_blocks(
                 rows: Vec::new(),
                 element: div()
                     .mt(gap(true))
-                    .child(crate::primitives::list::group(
+                    .child(crate::primitives::list::flat_group(
                         &p,
                         pages.into_iter().map(|destination| {
                             let key = destination.key();

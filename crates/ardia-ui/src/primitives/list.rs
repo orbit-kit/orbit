@@ -556,6 +556,16 @@ pub fn group(p: &Palette, rows: impl IntoIterator<Item = AnyElement>) -> gpui::D
     }))
 }
 
+pub fn flat_group(p: &Palette, rows: impl IntoIterator<Item = AnyElement>) -> gpui::Div {
+    div().flex_none().flex().flex_col().children(
+        rows.into_iter().enumerate().map(|(index, row)| {
+            div()
+                .when(index > 0, |this| this.child(divider(p, false, row_inset())))
+                .child(row)
+        }),
+    )
+}
+
 pub fn group_box(p: &Palette) -> gpui::Div {
     group_surface(p, radius::card())
 }
@@ -750,6 +760,20 @@ mod tests {
             assert_eq!(style.text.color, Some(p.text_secondary));
             assert_eq!(style.text.font_size, Some(px(type_size::body()).into()));
         }
+    }
+
+    #[test]
+    fn flat_groups_keep_rows_unboxed() {
+        let state = crate::mock::fresh_state();
+        let p = crate::look::Look::new(&state, "missing", gpui::WindowAppearance::Light).p;
+        let mut flat = flat_group(&p, [div().into_any_element()]);
+        let style = flat.style();
+        assert!(style.background.is_none());
+        assert!(style.border_color.is_none());
+        assert!(style.border_widths.top.is_none());
+        assert!(style.border_widths.bottom.is_none());
+        assert!(style.border_widths.left.is_none());
+        assert!(style.border_widths.right.is_none());
     }
 
     #[test]

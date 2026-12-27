@@ -142,7 +142,7 @@ impl RowSpec {
 }
 
 pub fn group(p: &Palette, rows: Vec<AnyElement>) -> AnyElement {
-    crate::primitives::list::group(p, rows).into_any_element()
+    crate::primitives::list::flat_group(p, rows).into_any_element()
 }
 
 pub fn block(rows: Vec<&'static str>, element: AnyElement) -> crate::settings::panes::Block {

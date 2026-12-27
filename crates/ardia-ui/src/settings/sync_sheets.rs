@@ -1426,7 +1426,7 @@ fn joined_sheet(view: &SettingsWindowView) -> AnyElement {
             this.child(
                 div()
                     .mt(px(space::XL))
-                    .child(crate::primitives::list::group(
+                    .child(crate::primitives::list::flat_group(
                         &p,
                         remote
                             .iter()
@@ -1930,7 +1930,7 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
         .child(header(&p, "Sync", None, None));
     if engine.state == SyncState::Unavailable {
         return out
-            .child(crate::primitives::list::group(
+            .child(crate::primitives::list::flat_group(
                 &p,
                 lit(
                     view,
@@ -2091,7 +2091,7 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
                 )],
             ));
         }
-        out = out.child(crate::primitives::list::group(&p, lit(view, rows)));
+        out = out.child(crate::primitives::list::flat_group(&p, lit(view, rows)));
         if let Some(failure) = view.sync.failure.clone() {
             out = out.child(caption(&p, failure, true));
         }
@@ -2240,7 +2240,7 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
             remove.into_iter().collect(),
         ));
     }
-    out = out.child(crate::primitives::list::group(&p, lit(view, rows)));
+    out = out.child(crate::primitives::list::flat_group(&p, lit(view, rows)));
     if let Some(failure) = view.sync.failure.clone() {
         out = out.child(caption(&p, failure, true));
     }
@@ -2280,7 +2280,7 @@ pub fn section(view: &SettingsWindowView) -> AnyElement {
             add_all,
         ));
         if !remote.is_empty() {
-            out = out.child(crate::primitives::list::group(
+            out = out.child(crate::primitives::list::flat_group(
                 &p,
                 remote
                     .iter()
